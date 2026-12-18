@@ -3,6 +3,7 @@
 namespace Spatie\LaravelTypeScriptTransformer\Actions;
 
 use Illuminate\Routing\Route;
+use Illuminate\Routing\RouteCollectionInterface;
 use Illuminate\Routing\Router;
 use ReflectionClass;
 use Spatie\LaravelTypeScriptTransformer\RouteFilters\RouteFilter;
@@ -23,7 +24,9 @@ class ResolveRouteCollectionAction
         /** @var array<RouteClosure> $closures */
         $closures = [];
 
-        foreach (app(Router::class)->getRoutes()->getRoutes() as $route) {
+        $routes = app(Router::class)->getRoutes();
+
+        foreach ($routes->getRoutes() as $route) {
             foreach ($filters as $filter) {
                 if ($filter->hide($route)) {
                     continue 2;
@@ -72,10 +75,30 @@ class ResolveRouteCollectionAction
                 methods: $route->methods,
                 url: $this->resolveUrl($route),
                 name: $route->getName(),
+                primary: $this->isRouteResolvedForAction($routes, $route),
             );
         }
 
         return new RouteCollection($controllers, $closures);
+    }
+
+    protected function isRouteResolvedForAction(RouteCollectionInterface $routes, Route $route): bool
+    {
+        $resolvedRoute = $routes->getByAction(ltrim($route->getActionName(), '\\'));
+
+        if ($resolvedRoute === null) {
+            return false;
+        }
+
+        if ($resolvedRoute->getDomain() !== $route->getDomain()) {
+            return false;
+        }
+
+        if ($resolvedRoute->uri() !== $route->uri()) {
+            return false;
+        }
+
+        return $resolvedRoute->methods() === $route->methods();
     }
 
     /**

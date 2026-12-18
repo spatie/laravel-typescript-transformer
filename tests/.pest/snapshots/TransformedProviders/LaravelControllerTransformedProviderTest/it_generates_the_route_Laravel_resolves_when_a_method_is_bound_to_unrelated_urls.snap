@@ -1,0 +1,12 @@
+export const ResourceController = {
+create: createActionWithMethods<{
+type: string | number,
+}>([{ method: 'get', url: 'install-integration/callback/{type}' }]),
+} as const
+export namespace ResourceController {
+export namespace create {
+export type Request = object;
+export type Response = object;
+}
+}
+export createActionWithMethods

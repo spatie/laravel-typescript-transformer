@@ -2,6 +2,7 @@
 
 namespace Spatie\LaravelTypeScriptTransformer\TransformedProviders;
 
+use Illuminate\Support\Arr;
 use Spatie\LaravelTypeScriptTransformer\ActionNameResolvers\ActionNameResolver;
 use Spatie\LaravelTypeScriptTransformer\ActionNameResolvers\DefaultActionNameResolver;
 use Spatie\LaravelTypeScriptTransformer\Actions\GenerateControllerSupportAction;
@@ -154,12 +155,18 @@ class LaravelControllerTransformedProvider extends LaravelRouterTransformedProvi
         $actionCallNodes = [];
         $actionTypeAliases = [];
 
+        $actionsByMethod = [];
+
         foreach ($controller->routeController->actions as $action) {
-            $types = $this->resolveControllerMethod($controller, $action->methodName);
+            $actionsByMethod[$action->methodName][] = $action;
+        }
 
-            $actionCallNodes[$action->methodName] = $this->buildActionCallNode($action);
+        foreach ($actionsByMethod as $methodName => $actions) {
+            $types = $this->resolveControllerMethod($controller, $methodName);
 
-            $actionTypeAliases[$action->methodName] = [
+            $actionCallNodes[$methodName] = $this->buildActionCallNode($this->mergeActions($controller, $actions));
+
+            $actionTypeAliases[$methodName] = [
                 TypeScriptOperator::export(new TypeScriptAlias('Request', $types['request'] ?? new TypeScriptObject([]))),
                 TypeScriptOperator::export(new TypeScriptAlias('Response', $types['response'] ?? new TypeScriptObject([]))),
             ];
@@ -230,6 +237,42 @@ class LaravelControllerTransformedProvider extends LaravelRouterTransformedProvi
         $result = $this->resolveLaravelControllerMethodAction->execute($controller->classNode, $methodName);
 
         return $controller->methods[$methodName] = $result;
+    }
+
+    /** @param non-empty-array<int, RouteControllerAction> $actions */
+    protected function mergeActions(LaravelController $controller, array $actions): RouteControllerAction
+    {
+        if (count($actions) === 1) {
+            return $actions[0];
+        }
+
+        $primary = Arr::first($actions, fn (RouteControllerAction $action) => $action->primary) ?? $actions[0];
+
+        $methods = [];
+        $skippedUrls = [];
+
+        foreach ($actions as $action) {
+            if ($action->url !== $primary->url) {
+                $skippedUrls[] = $action->url;
+
+                continue;
+            }
+
+            array_push($methods, ...$action->methods);
+        }
+
+        if (! empty($skippedUrls)) {
+            $this->logger->warning("{$controller->routeController->class}::{$primary->methodName} has several routes, only `{$primary->url}` is generated (the route Laravel's action() helper uses). Skipped: ".implode(', ', $skippedUrls));
+        }
+
+        return new RouteControllerAction(
+            methodName: $primary->methodName,
+            parameters: $primary->parameters,
+            methods: array_values(array_unique($methods)),
+            url: $primary->url,
+            name: $primary->name,
+            primary: true,
+        );
     }
 
     protected function buildActionCallNode(RouteControllerAction $action): TypeScriptNode

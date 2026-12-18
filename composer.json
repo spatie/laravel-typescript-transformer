@@ -17,7 +17,7 @@
     ],
     "require" : {
         "php": "^8.2",
-        "illuminate/contracts": "^11.0|^12.0|^13.0",
+        "illuminate/contracts": "^12.29|^13.0",
         "spatie/typescript-transformer": "^3.0@stable"
     },
     "require-dev" : {
@@ -30,7 +30,7 @@
         "phpstan/phpstan-phpunit": "^2.0",
         "phpstan/phpstan" : "^2.0",
         "spatie/laravel-data": "^4.0",
-        "orchestra/testbench" : "^9.0|^10.0|^11.0"
+        "orchestra/testbench" : "^10.0|^11.0"
     },
     "autoload" : {
         "psr-4" : {
