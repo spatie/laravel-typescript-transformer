@@ -8,7 +8,6 @@ use Spatie\LaravelData\Attributes\MapName;
 use Spatie\LaravelData\Attributes\MapOutputName;
 use Spatie\LaravelData\Mappers\NameMapper;
 use Spatie\LaravelData\Optional;
-use Spatie\TypeScriptTransformer\Attributes\Hidden;
 use Spatie\TypeScriptTransformer\PhpNodes\PhpAttributeNode;
 use Spatie\TypeScriptTransformer\PhpNodes\PhpPropertyNode;
 use Spatie\TypeScriptTransformer\References\ClassStringReference;
@@ -47,7 +46,7 @@ class DataClassPropertyProcessor implements ClassPropertyProcessor
         ?TypeNode $annotation,
         TypeScriptProperty $property
     ): ?TypeScriptProperty {
-        if (! empty($phpPropertyNode->getAttributes(Hidden::class)) || ! empty($phpPropertyNode->getAttributes(DataHidden::class))) {
+        if (! empty($phpPropertyNode->getAttributes(DataHidden::class))) {
             return null;
         }
 
