@@ -247,6 +247,8 @@ it('can resolve all possible routes', function (Closure $route, Closure $expecta
                 ->toBe(['terms', 'privacy', 'cookies']);
             expect(Arr::pluck($controller->actions, 'url'))
                 ->toBe(['terms', 'privacy', 'cookies']);
+            expect(Arr::pluck($controller->actions, 'primary'))
+                ->toBe([true, false, false]);
         },
     ];
     yield 'multiple routes sharing a controller method' => [
@@ -265,6 +267,8 @@ it('can resolve all possible routes', function (Closure $route, Closure $expecta
                 ->toBe(['show', 'show']);
             expect(Arr::pluck($controller->actions, 'name'))
                 ->toBe(['en.about', 'nl.about']);
+            expect(Arr::pluck($controller->actions, 'primary'))
+                ->toBe([true, false]);
         },
     ];
 });

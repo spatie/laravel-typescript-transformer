@@ -1,0 +1,6 @@
+export const InvokableController = createActionWithMethods([{ method: 'get', url: 'impersonating' }, { method: 'delete', url: 'impersonating' }])
+export namespace InvokableController {
+export type Request = object;
+export type Response = object;
+}
+export createActionWithMethods

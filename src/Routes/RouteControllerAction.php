@@ -14,6 +14,7 @@ class RouteControllerAction
         public array $methods,
         public string $url,
         public ?string $name,
+        public bool $primary = false,
     ) {
     }
 }
