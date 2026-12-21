@@ -10,6 +10,8 @@ use Spatie\LaravelTypeScriptTransformer\TransformedProviders\LaravelControllerTr
 use Spatie\TypeScriptTransformer\Actions\ConnectReferencesAction;
 use Spatie\TypeScriptTransformer\Collections\PhpNodeCollection;
 use Spatie\TypeScriptTransformer\Collections\TransformedCollection;
+use Spatie\TypeScriptTransformer\Support\Loggers\ArrayLogger;
+use Spatie\TypeScriptTransformer\Support\Loggers\Logger;
 use Spatie\TypeScriptTransformer\Support\Loggers\NullLogger;
 use Spatie\TypeScriptTransformer\Transformed\Transformed;
 use Spatie\TypeScriptTransformer\TransformedProviders\TransformedProviderActions;
@@ -84,8 +86,71 @@ it('includes type parameters when action has route parameters', function () {
     expect(transformControllers())->toMatchSnapshot();
 });
 
-function transformControllers(array $httpMethods = ['get', 'post', 'put', 'patch', 'delete']): string
-{
+it('generates the route Laravel resolves when a method has several routes', function () {
+    $router = app('router');
+
+    $router->get('changelog', InvokableController::class)->name('changelog');
+    $router->get('changelog/{year}', InvokableController::class)->name('changelog.archive');
+
+    $logger = new ArrayLogger();
+
+    expect(transformControllers(logger: $logger))->toMatchSnapshot();
+    expect($logger->messages)->toHaveCount(1);
+});
+
+it('follows the route registration order like Laravel does', function () {
+    $router = app('router');
+
+    $router->get('changelog/{year}', InvokableController::class)->name('changelog.archive');
+    $router->get('changelog', InvokableController::class)->name('changelog');
+
+    expect(transformControllers())->toContain("url: 'changelog/{year}' }")->not->toContain("url: 'changelog' }");
+});
+
+it('merges the verbs of routes that share a method and url', function () {
+    $router = app('router');
+
+    $router->get('impersonating', InvokableController::class);
+    $router->delete('impersonating', InvokableController::class);
+
+    $logger = new ArrayLogger();
+
+    expect(transformControllers(logger: $logger))->toMatchSnapshot();
+    expect($logger->messages)->toBeEmpty();
+});
+
+it('generates the route Laravel resolves when a method has routes with different shapes', function () {
+    $router = app('router');
+
+    $router->get('errors/{error}/latest', InvokableController::class);
+    $router->get('errors/{error}/{errorOccurrence}', InvokableController::class);
+    $router->get('errors/{error}', InvokableController::class);
+
+    expect(transformControllers())->toMatchSnapshot();
+});
+
+it('generates the route Laravel resolves when a method is bound to unrelated urls', function () {
+    $router = app('router');
+
+    $router->get('install-integration/callback/{type}', [ResourceController::class, 'create']);
+    $router->get('install-integration/oauth/{type}', [ResourceController::class, 'create']);
+
+    expect(transformControllers())->toMatchSnapshot();
+});
+
+it('generates the route Laravel resolves when a method has an old and a new url', function () {
+    $router = app('router');
+
+    $router->post('api/teams/{team}/remove-user/{user}', [ResourceController::class, 'destroy']);
+    $router->delete('api/teams/{team}/users/{user}', [ResourceController::class, 'destroy']);
+
+    expect(transformControllers())->toMatchSnapshot();
+});
+
+function transformControllers(
+    array $httpMethods = ['get', 'post', 'put', 'patch', 'delete'],
+    Logger $logger = new NullLogger(),
+): string {
     $provider = new LaravelControllerTransformedProvider(
         actionNameResolver: new StrippedActionNameResolver([
             'Spatie\LaravelTypeScriptTransformer\Tests\FakeClasses' => null,
@@ -108,6 +173,7 @@ function transformControllers(array $httpMethods = ['get', 'post', 'put', 'patch
 
     $provider->setPhpNodeCollection(new PhpNodeCollection());
     $provider->setActions(new TransformedProviderActions());
+    $provider->setLogger($logger);
 
     $transformed = $provider->provide();
 

@@ -1,0 +1,13 @@
+export const ResourceController = {
+destroy: createActionWithMethods<{
+team: string | number,
+user: string | number,
+}>([{ method: 'post', url: 'api/teams/{team}/remove-user/{user}' }]),
+} as const
+export namespace ResourceController {
+export namespace destroy {
+export type Request = object;
+export type Response = object;
+}
+}
+export createActionWithMethods

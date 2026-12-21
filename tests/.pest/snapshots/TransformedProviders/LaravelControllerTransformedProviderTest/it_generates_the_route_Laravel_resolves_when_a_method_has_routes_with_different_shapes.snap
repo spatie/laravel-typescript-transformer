@@ -1,0 +1,8 @@
+export const InvokableController = createActionWithMethods<{
+error: string | number,
+}>([{ method: 'get', url: 'errors/{error}/latest' }])
+export namespace InvokableController {
+export type Request = object;
+export type Response = object;
+}
+export createActionWithMethods
