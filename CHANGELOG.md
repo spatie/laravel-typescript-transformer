@@ -2,6 +2,62 @@
 
 All notable changes to `typescript-transformer` will be documented in this file
 
+## 3.4.0 - 2026-12-21
+
+Fixes for controller route generation and laravel-data hidden properties. This release requires Laravel 12.29 or higher.
+
+### Generate the route Laravel resolves when a controller method has several routes (#94)
+
+When a controller method had several routes, the controller provider kept the last one and silently dropped the rest. The generated action could then point to another url than Laravel's `action()` helper. The provider now asks Laravel which route it resolves for the action and generates that one.
+
+Routes that share a url with that route are no longer dropped. Their verbs are merged:
+
+```php
+Route::get('impersonating', ImpersonatingController::class);
+Route::delete('impersonating', ImpersonatingController::class);
+```
+```ts
+// Before
+[{ method: 'delete', url: 'impersonating' }]
+// After
+[{ method: 'get', url: 'impersonating' }, { method: 'delete', url: 'impersonating' }]
+```
+Routes with another url are skipped, and a warning tells you which ones. A method with routes on different urls can now generate another url than before (the first registered instead of the last), and that url matches `action()`. Laravel resolves the first registered route since 12.29.0, so the minimum version is now Laravel 12.29 and Laravel 11 is no longer supported.
+
+Thanks @rubenvanassche.
+
+### Exclude properties hidden with laravel-data's `#[Hidden]` from Data types (#93)
+
+A property marked with laravel-data's `#[Hidden]` attribute was still part of the generated type, although laravel-data leaves it out of `toArray()` and JSON responses. The processor only hid a property that had both laravel-data's and TypeScript Transformer's `#[Hidden]`. It now hides a property with either attribute, as the docs describe.
+
+```php
+class UserData extends Data
+{
+    public function __construct(
+        public string $name,
+        #[Hidden]
+        public string $password,
+    ) {
+    }
+}
+```
+```ts
+export type UserData = {
+    name: string; // password is no longer included
+};
+```
+If you reuse a Data class for request input, the hidden property is now also missing from that type.
+
+Thanks @SanderMuller.
+
+### What's Changed
+
+* Test on actual PHP 8.5 and 8.6 runtimes by @freekmurze in https://github.com/spatie/laravel-typescript-transformer/pull/92
+* Exclude properties hidden with laravel-data's #\[Hidden\] from Data types by @SanderMuller in https://github.com/spatie/laravel-typescript-transformer/pull/93
+* Generate the route Laravel resolves when a controller method has several routes by @rubenvanassche in https://github.com/spatie/laravel-typescript-transformer/pull/94
+
+**Full Changelog**: https://github.com/spatie/laravel-typescript-transformer/compare/3.3.0...3.4.0
+
 ## 3.3.0 - 2026-06-19
 
 A round of fixes for the route generator and the `typescript:install` command.
